@@ -7,8 +7,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 :root{
-  --bg:#0d1020; --panel:#161a30; --ink:#e9ecff; --mute:#8d94bd; --line:#2b3157;
-  --x:#ff4d8d; --o:#3de0ff;
+  --bg:#0f121a; --panel:#1a1e2b; --ink:#f1f3f9; --mute:#a6adc2; --line:#363d52;
+  --x:#ff9a3c; --o:#4fb3ff; --sel:#2a3350;
   box-sizing:border-box;
   padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
   color-scheme:dark;
@@ -33,25 +33,70 @@ button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid va
 button:hover{border-color:var(--mute)}
 button:focus-visible{outline:2px solid var(--o);outline-offset:2px}
 button[aria-pressed="true"]{background:#232a52;border-color:var(--o)}
-.hint{position:fixed;left:0;right:0;bottom:calc(130px + env(safe-area-inset-bottom,0px));padding:0 20px;text-align:center;color:var(--mute);font-size:.85rem;pointer-events:none;transition:opacity .6s}
+.hint{position:fixed;left:0;right:0;bottom:calc(var(--barH,76px) + 10px + env(safe-area-inset-bottom,0px));padding:0 20px;text-align:center;color:var(--mute);font-size:.85rem;pointer-events:none;transition:opacity .6s}
 .hint.gone{opacity:0}
 @media (max-width:520px){.top{padding:12px 14px}.turn{font-size:1.1rem}.bar{gap:8px;padding:12px 12px 14px}.bar button{flex:1 1 40%;padding:10px 6px;font-size:.88rem}}
 @media (max-height:480px) and (orientation:landscape){.hint{display:none}.top{right:170px}.bar{left:auto;top:0;bottom:0;flex-direction:column;justify-content:center;flex-wrap:nowrap;width:170px;box-sizing:border-box;padding:12px calc(12px + env(safe-area-inset-right,0px)) 12px 12px}.bar button{flex:0 0 auto;width:100%}}
-#room{position:fixed;left:50%;top:calc(76px + env(safe-area-inset-top,0px));transform:translateX(-50%);width:min(92vw,420px);box-sizing:border-box;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;display:none;z-index:5}
+#room{position:fixed;left:50%;top:calc(var(--topH,74px) + 36px + env(safe-area-inset-top,0px));transform:translateX(-50%);width:min(92vw,420px);box-sizing:border-box;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;display:none;z-index:5}
 #room.show{display:block}
 #room p{margin:0 0 10px;color:var(--mute);font-size:.9rem}
 #room .row{display:flex;gap:8px}
 #room input{flex:1;min-width:0;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;font-size:.85rem;-webkit-user-select:text;user-select:text}
-#net{position:fixed;left:0;right:0;top:calc(52px + env(safe-area-inset-top,0px));padding:0 16px;text-align:center;font-size:.85rem;color:var(--mute);pointer-events:none}
+#net{position:fixed;left:0;right:0;top:calc(var(--topH,74px) - 8px + env(safe-area-inset-top,0px));padding:0 16px;text-align:center;font-size:.85rem;color:var(--mute);pointer-events:none}
+body,button,#room,#room input,#toast{transition:background-color .6s,color .6s,border-color .6s,opacity .3s,transform .3s}
+button[aria-pressed="true"]{background:var(--sel)}
+.right{display:flex;align-items:center;gap:12px}
+#theme{pointer-events:auto;width:46px;height:46px;min-height:46px;padding:0;border-radius:50%;display:grid;place-items:center;flex:none}
+#theme svg{width:22px;height:22px;transition:transform .8s cubic-bezier(.2,1.5,.4,1)}
+#theme:active{transform:scale(.88)}
+#toast{position:fixed;left:50%;bottom:calc(var(--barH,76px) + 46px + env(safe-area-inset-bottom,0px));transform:translate(-50%,12px);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-size:.9rem;opacity:0;pointer-events:none}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+::view-transition-old(root){z-index:1}
+::view-transition-new(root){z-index:2}
+@media (prefers-reduced-motion: reduce){#theme svg{transition:none}}
+#themes{position:fixed;right:max(14px,env(safe-area-inset-right,0px));top:calc(var(--topH,74px) + env(safe-area-inset-top,0px));z-index:6;max-width:calc(100vw - 20px);box-sizing:border-box;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:0 12px 40px rgba(0,0,0,.35);transform-origin:top right;opacity:0;transform:scale(.6) translateY(-8px);pointer-events:none;transition:opacity .25s,transform .35s cubic-bezier(.2,1.4,.4,1),background-color .6s,border-color .6s}
+#themes.open{opacity:1;transform:none;pointer-events:auto}
+#themes .sw{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 10px;min-height:0;border-radius:14px;background:transparent;border:2px solid transparent;opacity:0;transform:scale(.5)}
+#themes.open .sw{opacity:1;transform:none;transition:opacity .3s var(--d),transform .45s cubic-bezier(.2,1.6,.4,1) var(--d),border-color .2s}
+#themes .sw:hover{border-color:var(--mute)}
+#themes .sw[aria-checked="true"]{border-color:var(--o)}
+#themes .chip{width:var(--chip,54px);height:var(--chip,54px);box-sizing:border-box;border-radius:50%;border:2px solid var(--line);position:relative;overflow:hidden;display:block;transition:transform .25s cubic-bezier(.2,1.6,.4,1)}
+#themes .sw:hover .chip{transform:scale(1.1)}
+#themes .chip i{position:absolute;top:50%;width:calc(var(--chip,54px)*.3);height:calc(var(--chip,54px)*.3);margin-top:calc(var(--chip,54px)*-.15);border-radius:50%}
+#themes .chip i:first-child{left:calc(var(--chip,54px)*.17)}
+#themes .chip i:last-child{left:calc(var(--chip,54px)*.53)}
+#themes .nm{font-size:.8rem;color:var(--ink)}
+@media (max-height:480px) and (orientation:landscape){#themes{right:186px;top:calc(64px + env(safe-area-inset-top,0px))}}
+@media (prefers-reduced-motion: reduce){#themes,#themes .sw,#themes .chip{transition:none!important}}
+.top{gap:8px}
+.turn{min-width:0;font-size:clamp(1rem,3.8vw,1.5rem)}
+.score{font-size:clamp(.8rem,2.6vw,1.05rem);white-space:nowrap}
+#net{font-size:clamp(.78rem,2.4vw,.95rem)}
+@media (max-width:380px){
+  #theme{width:42px;height:42px;min-height:42px}.right{gap:8px}
+  .bar button{font-size:.8rem}
+  #themes{--chip:40px;padding:8px;gap:2px}
+  #themes .nm{font-size:.68rem}
+  #themes .sw{padding:6px 3px}
+}
+@media (min-width:381px) and (max-width:520px){#themes{--chip:46px}#themes .sw{padding:6px 5px}#themes .nm{font-size:.74rem}}
+@media (min-width:521px) and (max-width:899px){#themes{--chip:52px}}
+@media (min-width:900px){button{font-size:1rem}.bar{gap:12px;padding-bottom:20px}.top{padding:18px 28px}#themes{--chip:60px}#themes .nm{font-size:.9rem}}
+@media (max-height:600px){.hint{display:none}}
 </style>
 </head>
 <body>
 <canvas id="c" aria-label="3D tic-tac-toe cube"></canvas>
 <div class="top">
   <div class="turn" id="turn" aria-live="polite"></div>
-  <div class="score"><span class="x">X</span> <span id="sx">0</span> &nbsp; <span class="o">O</span> <span id="so">0</span></div>
+  <div class="right">
+    <div class="score"><span class="x">X</span> <span id="sx">0</span> &nbsp; <span class="o">O</span> <span id="so">0</span></div>
+    <button id="theme" aria-label="Choose theme" title="Choose theme" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
+  </div>
 </div>
 <div id="net" aria-live="polite"></div>
+<div id="toast" aria-live="polite"></div>
 <div id="room">
   <p>Send this link to a friend. The game starts when they open it.</p>
   <div class="row"><input id="roomLink" readonly aria-label="Room link"><button id="copy">Copy link</button></div>
@@ -87,13 +132,17 @@ function resize(){
   renderer.setSize(w,h,false);
   camera.aspect=w/h;
   const asp=w/h,landShort=h<480&&w>h;
-  const dW=4.4/(0.414*asp),dH=(4.8/0.414)*(landShort?1:h/Math.max(h-210,h*0.55));
+  const barEl=document.querySelector('.bar'),topEl=document.querySelector('.top');
+  const bh=landShort?0:barEl.offsetHeight,th=topEl.offsetHeight;
+  document.documentElement.style.setProperty('--barH',bh+'px');
+  document.documentElement.style.setProperty('--topH',th+'px');
+  const dW=4.4/(0.414*asp),dH=(4.8/0.414)*(landShort?1:h/Math.max(h-bh-th-20,h*0.5));
   baseZ=Math.max(12.5,dW,dH);camera.position.set(0,0,baseZ/zoom);
   camera.updateProjectionMatrix();
 }
 window.addEventListener('resize',resize);resize();
 
-const COL={X:0xff4d8d,O:0x3de0ff};
+const COL={X:0xff9a3c,O:0x4fb3ff};
 const SP=1.5;
 let gapY=9,targetGap=SP;
 const cells=[];   // index = i*9+j*3+k ; i=x j=y k=z
@@ -159,10 +208,12 @@ function shock(pos,color){
 
 // game state
 let turn='X',over=false,winLine=null,vsAI=false,busy=false;
-const net={on:false,ready:false,host:false,me:null,send(){}};
+const moves=[];
+const net={on:false,ready:false,host:false,me:null,gen:0,code:null,token:null,guestToken:null,fresh:false,everConnected:false,send(){}};
 const score={X:0,O:0};
 const turnEl=document.getElementById('turn');
 function showTurn(msg){
+  saveSession();
   turnEl.innerHTML=msg||('Turn: <b class="'+turn.toLowerCase()+'">'+turn+'</b>'+(net.on&&net.ready?(turn===net.me?' (your move)':' (their move)'):''));
 }
 function checkWin(p){
@@ -170,7 +221,7 @@ function checkWin(p){
 }
 function place(c){
   if(over||c.val)return false;
-  c.val=turn;
+  c.val=turn;moves.push(c.idx);
   c.piece=makePiece(turn);c.piece.scale.setScalar(0.01);c.t=0;
   c.g.add(c.piece);c.m.material.opacity=0.03;
   shock(c.g.position,COL[turn]);burst(c.g.position,COL[turn],10,2);
@@ -267,10 +318,10 @@ canvas.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(0.6,Math.mi
 const modeBtn=document.getElementById('mode'),spreadBtn=document.getElementById('spread');
 function reset(){
   cells.forEach(c=>{if(c.piece){burst(c.g.position,COL[c.val],5,2);c.g.remove(c.piece);}c.piece=null;c.val=null;c.m.material.opacity=0.07;});
-  turn='X';over=false;winLine=null;busy=false;showTurn();
+  moves.length=0;turn='X';over=false;winLine=null;busy=false;showTurn();
   if(beam){root.remove(beam);beam=null;}vy=0.2;
 }
-document.getElementById('reset').onclick=()=>{if(net.on&&!net.ready)return;reset();net.send({t:'reset'});};
+document.getElementById('reset').onclick=()=>{if(net.on&&!net.ready)return;net.gen++;reset();net.send({t:'reset',gen:net.gen});};
 modeBtn.onclick=()=>{
   if(net.on)return;
   vsAI=!vsAI;modeBtn.setAttribute('aria-pressed',vsAI);
@@ -288,6 +339,7 @@ showTurn();
 // play a tapped cell (local, vs computer, or online)
 function tryPlay(c){
   if(!c||busy||over||c.val)return;
+  if(Date.now()-menuClosedAt<400)return;
   if(net.on){
     if(!net.ready||turn!==net.me)return;
     if(place(c))net.send({t:'move',i:c.idx});
@@ -296,85 +348,311 @@ function tryPlay(c){
   if(place(c)&&vsAI&&!over){busy=true;setTimeout(aiMove,450);}
 }
 
-// online rooms (PeerJS, peer-to-peer)
+// online rooms (PeerJS) with automatic reconnection and game resume
 const roomEl=document.getElementById('room'),roomLink=document.getElementById('roomLink');
 const netEl=document.getElementById('net'),onlineBtn=document.getElementById('online'),copyBtn=document.getElementById('copy');
 const CH='abcdefghjkmnpqrstuvwxyz23456789';
-const rand=()=>Array.from({length:6},()=>CH[Math.floor(Math.random()*CH.length)]).join('');
+const rand=n=>Array.from({length:n||6},()=>CH[Math.floor(Math.random()*CH.length)]).join('');
 const setNet=m=>{netEl.textContent=m||'';};
 const updScore=()=>{document.getElementById('sx').textContent=score.X;document.getElementById('so').textContent=score.O;};
 const canShare=!!navigator.share&&window.matchMedia('(pointer: coarse)').matches;
 copyBtn.textContent=canShare?'Share link':'Copy link';
-let peer=null,conn=null;
+const noop=()=>{};
+const SKEY='cubettt-session';
+let peer=null,conn=null,retryTimer=null,lastSeen=0,leaving=false,tries=0;
 
-function setOnlineUI(on){
-  onlineBtn.textContent=on?'Leave room':'Play online';
-  onlineBtn.setAttribute('aria-pressed',on);
+function setOnlineUI(on){onlineBtn.textContent=on?'Leave room':'Play online';onlineBtn.setAttribute('aria-pressed',on);}
+
+// session is kept per tab, so a reload or a killed network connection resumes the same game
+function saveSession(){
+  if(!net.on||!net.code)return;
+  try{sessionStorage.setItem(SKEY,JSON.stringify({code:net.code,host:net.host,token:net.token,guestToken:net.guestToken,gen:net.gen,moves:moves.slice(),score:{X:score.X,O:score.O},t:Date.now()}));}catch(_){}
 }
-function leaveRoom(msg){
-  try{conn&&conn.close();}catch(_){}
-  try{peer&&peer.destroy();}catch(_){}
-  peer=conn=null;net.on=false;net.ready=false;net.host=false;net.me=null;net.send=()=>{};
-  roomEl.classList.remove('show');setOnlineUI(false);setNet(msg);
-  try{history.replaceState(null,'',location.href.split(/[?#]/)[0]);}catch(_){}
+function loadSession(){
+  try{
+    const v=JSON.parse(sessionStorage.getItem(SKEY));
+    if(v&&/^[a-z0-9]{4,12}$/.test(v.code)&&Array.isArray(v.moves)&&v.score&&Date.now()-v.t<6*3600e3)return v;
+  }catch(_){}
+  return null;
+}
+function clearSession(){try{sessionStorage.removeItem(SKEY);}catch(_){}}
+
+function replayMoves(list){
   reset();
+  for(const i of list){if(!cells[i]||!place(cells[i]))break;}
 }
+function myState(){return {t:'hello',token:net.token,gen:net.gen,moves:moves.slice(),score:{X:score.X,O:score.O}};}
+// merge the other player's game into ours: newer game wins, otherwise the longer move list wins
+function applyState(d){
+  if(!d||typeof d.gen!=='number'||!Array.isArray(d.moves))return;
+  if(d.moves.length>27||!d.moves.every(i=>Number.isInteger(i)&&i>=0&&i<27))return;
+  const same=moves.every((v,i)=>v===d.moves[i]);
+  if(d.gen>net.gen){net.gen=d.gen;replayMoves(d.moves);}
+  else if(d.gen===net.gen&&d.moves.length>moves.length&&same){
+    for(const i of d.moves.slice(moves.length)){if(!place(cells[i]))break;}
+  }else return;
+  if(d.score&&Number.isFinite(d.score.X)&&Number.isFinite(d.score.O)){score.X=d.score.X;score.O=d.score.O;updScore();}
+}
+
+function onHello(c,d){
+  if(net.host){
+    if(typeof d.token!=='string'||d.token.length<8||d.token.length>60){try{c.close();}catch(_){}return;}
+    if(net.guestToken&&d.token!==net.guestToken){
+      try{c.send({t:'full'});}catch(_){}
+      setTimeout(()=>{try{c.close();}catch(_){}},300);return;
+    }
+    net.guestToken=d.token;
+    if(conn&&conn!==c){const old=conn;conn=c;try{old.close();}catch(_){}}
+    conn=c;
+  }
+  net.send=m=>{try{c.send(m);}catch(_){}};
+  net.ready=true;tries=0;lastSeen=Date.now();net.fresh=false;
+  applyState(d);
+  if(net.host)net.send(myState());
+  roomEl.classList.remove('show');
+  setNet(net.everConnected?'Reconnected. The game continues.':(net.host?'Friend joined. You are X and go first.':'Connected. You are O, your friend goes first.'));
+  net.everConnected=true;
+  showTurn();
+}
+
 function wire(c){
-  conn=c;
-  c.on('open',()=>{
-    net.ready=true;net.send=d=>{try{c.send(d);}catch(_){}};
-    score.X=score.O=0;updScore();reset();
-    roomEl.classList.remove('show');
-    setNet(net.me==='X'?'Friend joined. You are X and go first.':'Connected. You are O, your friend goes first.');
-    showTurn();
-  });
+  if(!net.host)conn=c;
+  c.on('open',()=>{if(!net.host){try{c.send(myState());}catch(_){}}});
   c.on('data',d=>{
     if(!d||typeof d!=='object')return;
+    if(d.t==='hello'){onHello(c,d);return;}
+    if(c!==conn)return;
+    lastSeen=Date.now();
     if(d.t==='move'){
       const cell=cells[d.i];
       if(cell&&!over&&!cell.val&&turn!==net.me)place(cell);
-    }else if(d.t==='reset'){reset();}
+    }else if(d.t==='reset'){
+      net.gen=Math.max(net.gen,d.gen|0);reset();
+    }else if(d.t==='bye'){
+      if(net.host){
+        net.ready=false;net.send=noop;conn=null;net.guestToken=null;
+        setNet('Your friend left the room. Share the link to invite someone again.');
+        roomEl.classList.add('show');showTurn();
+      }else leaveRoom('The host closed the room.');
+    }else if(d.t==='full'){
+      leaveRoom('This room already has two players.');
+    }
   });
-  c.on('close',()=>{
-    net.ready=false;net.send=()=>{};
-    if(net.host){setNet('Your friend left. Share the link to invite someone again.');roomEl.classList.add('show');}
-    else setNet('The host left the room. Tap Leave room to start over.');
-  });
-  c.on('error',()=>setNet('Connection problem. Try leaving and joining again.'));
+  c.on('close',()=>{if(c===conn)dropConn();});
+  c.on('error',()=>{});
 }
-function createRoom(){
-  if(typeof Peer==='undefined'){setNet('Online play could not load. Check your connection and reload.');return;}
+
+function dropConn(msg){
+  if(!net.on||leaving)return;
+  net.ready=false;net.send=noop;
+  const c=conn;conn=null;
+  try{c&&c.close();}catch(_){}
+  setNet(msg||(net.host?'Your friend disconnected. Waiting for them to come back...':'Connection lost. Reconnecting...'));
+  showTurn();
+  if(!net.host)scheduleConnect(1000);
+}
+function scheduleConnect(ms){
+  clearTimeout(retryTimer);
+  retryTimer=setTimeout(()=>{
+    if(leaving||!net.on||net.ready)return;
+    tries++;
+    if(!peer||peer.destroyed||peer.disconnected||tries%3===0)startPeer();
+    else connectToHost();
+  },ms);
+}
+function scheduleRestart(ms){
+  clearTimeout(retryTimer);
+  retryTimer=setTimeout(()=>{if(!leaving&&net.on&&!net.ready)startPeer();},ms);
+}
+function connectToHost(){
+  if(!peer||peer.destroyed)return;
+  setNet(net.everConnected?'Reconnecting...':'Joining room...');
+  try{conn&&conn.close();}catch(_){}
+  wire(peer.connect('cubettt-'+net.code,{reliable:true}));
+  scheduleConnect(6000);
+}
+function startPeer(){
+  clearTimeout(retryTimer);
+  const old=peer;peer=null;
+  try{old&&old.destroy();}catch(_){}
+  if(typeof Peer==='undefined'){leaveRoom('Online play could not load. Check your connection and reload.');return;}
+  const p=net.host?new Peer('cubettt-'+net.code):new Peer();
+  peer=p;
+  p.on('open',()=>{
+    if(p!==peer)return;
+    if(net.host){
+      roomLink.value=location.href.split(/[?#]/)[0]+'?room='+net.code;
+      net.fresh=false;
+      if(!net.ready){
+        if(!net.guestToken){roomEl.classList.add('show');setNet('Waiting for your friend to open the link.');}
+        else setNet('Waiting for your friend to reconnect...');
+      }
+    }else connectToHost();
+    showTurn();
+  });
+  p.on('connection',c=>{if(p!==peer)return;if(!net.host){c.close();return;}wire(c);});
+  p.on('disconnected',()=>{if(p!==peer||leaving)return;try{p.reconnect();}catch(_){}});
+  p.on('close',()=>{if(p!==peer||leaving)return;net.ready=false;scheduleRestart(2000);});
+  p.on('error',err=>{
+    if(p!==peer||leaving)return;
+    const t=err.type;
+    if(t==='unavailable-id'){
+      if(net.fresh){net.code=rand();saveSession();scheduleRestart(100);}
+      else{setNet('Reclaiming your room...');scheduleRestart(2500);}
+    }else if(t==='peer-unavailable'){
+      if(net.fresh)leaveRoom('Room not found. Ask your friend for a new link.');
+      else{setNet('Waiting for the host to come back...');scheduleConnect(3000);}
+    }else if(t==='browser-incompatible'||t==='invalid-id'){
+      leaveRoom('Online play is not supported here ('+t+').');
+    }else{
+      setNet(navigator.onLine?'Connection problem. Retrying...':'You are offline. The game resumes when the network is back.');
+      scheduleRestart(3000);
+    }
+  });
+}
+
+function beginSession(host,code,saved){
   if(vsAI)modeBtn.click();
-  const code=rand();
-  net.on=true;net.host=true;net.me='X';setOnlineUI(true);setNet('Creating room...');showTurn();
-  peer=new Peer('cubettt-'+code);
-  peer.on('open',()=>{
-    roomLink.value=location.href.split(/[?#]/)[0]+'?room='+code;
-    roomEl.classList.add('show');
-    setNet('Waiting for your friend to open the link.');
-  });
-  peer.on('connection',c=>{if(conn&&conn.open){c.close();return;}wire(c);});
-  peer.on('error',err=>{
-    if(err.type==='unavailable-id'){leaveRoom();createRoom();}
-    else leaveRoom('Could not create a room ('+err.type+').');
-  });
+  if(saved){
+    replayMoves(saved.moves);
+    score.X=Number(saved.score.X)||0;score.O=Number(saved.score.O)||0;updScore();
+  }else{score.X=score.O=0;updScore();reset();}
+  net.on=true;net.host=host;net.me=host?'X':'O';net.code=code;net.fresh=!saved;net.ready=false;
+  net.everConnected=!!saved;net.gen=saved?(saved.gen|0):0;net.send=noop;tries=0;
+  net.token=saved&&saved.token?saved.token:(host?null:rand(20));
+  net.guestToken=saved?saved.guestToken||null:null;
+  setOnlineUI(true);
+  setNet(saved?'Resuming your room...':(host?'Creating room...':'Joining room...'));
+  showTurn();startPeer();
 }
-function joinRoom(code){
-  if(typeof Peer==='undefined'){setNet('Online play could not load. Check your connection and reload.');return;}
-  net.on=true;net.host=false;net.me='O';setOnlineUI(true);setNet('Joining room...');showTurn();
-  peer=new Peer();
-  peer.on('open',()=>wire(peer.connect('cubettt-'+code,{reliable:true})));
-  peer.on('error',err=>leaveRoom(err.type==='peer-unavailable'?'Room not found. Ask your friend for a new link.':'Could not join ('+err.type+').'));
+function leaveRoom(msg){
+  leaving=true;clearTimeout(retryTimer);
+  const c=conn,p=peer;
+  try{if(net.ready)net.send({t:'bye'});}catch(_){}
+  setTimeout(()=>{try{c&&c.close();}catch(_){}try{p&&p.destroy();}catch(_){}},250);
+  peer=conn=null;
+  net.on=false;net.ready=false;net.host=false;net.me=null;net.code=null;net.token=null;net.guestToken=null;net.gen=0;net.send=noop;
+  clearSession();roomEl.classList.remove('show');setOnlineUI(false);setNet(msg);
+  try{history.replaceState(null,'',location.href.split(/[?#]/)[0]);}catch(_){}
+  leaving=false;
+  reset();
 }
-onlineBtn.onclick=()=>{net.on?leaveRoom('You left the room.'):createRoom();};
+
+onlineBtn.onclick=()=>{net.on?leaveRoom('You left the room.'):beginSession(true,rand(6),null);};
 copyBtn.onclick=async()=>{
   const url=roomLink.value;
-  if(canShare){try{await navigator.share({title:'Cube Tic-Tac-Toe',text:'Play 3D tic-tac-toe with me',url});return;}catch(_){return;}}
+  if(canShare){try{await navigator.share({title:'Cube Tic-Tac-Toe',text:'Play 3D tic-tac-toe with me',url});}catch(_){}return;}
   try{await navigator.clipboard.writeText(url);setNet('Link copied.');}
   catch(_){roomLink.select();setNet('Link selected. Copy it manually.');}
 };
-const roomParam=new URLSearchParams(location.search).get('room');
-if(roomParam&&/^[a-z0-9]{4,12}$/i.test(roomParam))joinRoom(roomParam.toLowerCase());
+
+// keep-alive: detect silent drops, and recover when the network or the tab comes back
+setInterval(()=>{
+  if(!net.on||!net.ready)return;
+  net.send({t:'ping'});
+  if(Date.now()-lastSeen>9000)dropConn('Connection lost. Reconnecting...');
+},2000);
+window.addEventListener('offline',()=>{
+  if(!net.on)return;
+  net.ready=false;net.send=noop;
+  setNet('You are offline. The game resumes when the network is back.');showTurn();
+});
+window.addEventListener('online',()=>{
+  if(!net.on)return;
+  net.ready=false;net.send=noop;conn=null;
+  setNet('Back online. Reconnecting...');showTurn();scheduleRestart(300);
+});
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden||!net.on||net.ready||leaving)return;
+  if(net.host)scheduleRestart(200);else scheduleConnect(200);
+});
+
+// start: resume a saved session (reload or network loss), or join from a room link
+const saved0=loadSession();
+const roomParam=(new URLSearchParams(location.search).get('room')||'').toLowerCase();
+if(/^[a-z0-9]{4,12}$/.test(roomParam)){
+  if(saved0&&saved0.code===roomParam)beginSession(saved0.host,saved0.code,saved0);
+  else{clearSession();beginSession(false,roomParam,null);}
+}else if(saved0){
+  beginSession(saved0.host,saved0.code,saved0);
+}
+
+// themes
+const THEMES=[
+  {name:'Night',bg:'#0f121a',panel:'#1a1e2b',ink:'#f1f3f9',mute:'#a6adc2',line:'#363d52',sel:'#2a3350',x:'#ff9a3c',o:'#4fb3ff',edge:'#98a3c7',fill:'#a9b4da',star:'#7f8bb5',win:'#ffffff',light:false},
+  {name:'Day',bg:'#f4f6fb',panel:'#ffffff',ink:'#14182b',mute:'#4a5273',line:'#cdd3e4',sel:'#d9e3ff',x:'#d9480f',o:'#1668c4',edge:'#2f3b66',fill:'#3b4a8a',star:'#b4bde0',win:'#14182b',light:true},
+  {name:'Sunset',bg:'#1f0d26',panel:'#2d1735',ink:'#fff1e3',mute:'#d1a9bd',line:'#58305e',sel:'#47224f',x:'#ffb347',o:'#7cc4ff',edge:'#d9a0bd',fill:'#e6b3cf',star:'#ffc08a',win:'#fff4d6',light:false},
+  {name:'Forest',bg:'#07140f',panel:'#0f2219',ink:'#e8fff2',mute:'#93c2aa',line:'#25493a',sel:'#1d4130',x:'#ffd166',o:'#4dd0e1',edge:'#6cc596',fill:'#8fe0b6',star:'#8ff0b8',win:'#ffffff',light:false},
+  {name:'Ocean',bg:'#08182b',panel:'#0f2640',ink:'#e6f4ff',mute:'#94b6d3',line:'#24476e',sel:'#17406b',x:'#ff7a59',o:'#5eead4',edge:'#78b0dc',fill:'#93c6ee',star:'#7fb8e6',win:'#ffffff',light:false},
+  {name:'Sand',bg:'#f5eee0',panel:'#fffaf0',ink:'#2b2118',mute:'#6b5a47',line:'#dccfb8',sel:'#ecdcbc',x:'#c2410c',o:'#0f766e',edge:'#5b4632',fill:'#7a5f43',star:'#cdbb9a',win:'#2b2118',light:true},
+  {name:'Aurora',bg:'#120a2a',panel:'#1d1240',ink:'#f3edff',mute:'#b9aae0',line:'#3f2f78',sel:'#33236b',x:'#ff8fc7',o:'#7dffb2',edge:'#a995e6',fill:'#bba9f0',star:'#a68cff',win:'#ffffff',light:false},
+  {name:'Contrast',bg:'#000000',panel:'#111111',ink:'#ffffff',mute:'#bdbdbd',line:'#444444',sel:'#2a2a2a',x:'#ffe14d',o:'#3ddcff',edge:'#c4c4c4',fill:'#dcdcdc',star:'#8a8a8a',win:'#ffffff',light:false}
+];
+const TK=['edge','fill','star','win','x','o'];
+const tc={},tt={};
+TK.forEach(k=>{tc[k]=new THREE.Color();tt[k]=new THREE.Color();});
+const themeBtn=document.getElementById('theme'),toastEl=document.getElementById('toast');
+let themeIdx=0,spin=0,toastTimer=null;
+function applyTheme(i,instant){
+  const T=THEMES[i],st=document.documentElement.style;
+  ['bg','panel','ink','mute','line','sel','x','o'].forEach(k=>st.setProperty('--'+k,T[k]));
+  st.colorScheme=T.light?'light':'dark';
+  TK.forEach(k=>{tt[k].set(T[k]);if(instant)tc[k].copy(tt[k]);});
+  themeIdx=i;
+  try{localStorage.setItem('cubettt-theme',String(i));}catch(_){}
+}
+function toast(m){
+  toastEl.textContent='Theme: '+m;toastEl.classList.add('show');
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.classList.remove('show'),1400);
+}
+let startTheme=0;
+try{startTheme=Math.min(THEMES.length-1,Math.max(0,parseInt(localStorage.getItem('cubettt-theme'),10)||0));}catch(_){}
+applyTheme(startTheme,true);
+let menuClosedAt=0;
+const menu=document.createElement('div');
+menu.id='themes';menu.setAttribute('role','menu');menu.setAttribute('aria-label','Choose a theme');
+THEMES.forEach((T,i)=>{
+  const b=document.createElement('button');
+  b.className='sw';b.setAttribute('role','menuitemradio');b.dataset.i=i;
+  b.setAttribute('aria-label',T.name+' theme');b.style.setProperty('--d',(i*40)+'ms');
+  b.innerHTML='<span class="chip" style="background:linear-gradient(135deg,'+T.bg+' 50%,'+T.panel+' 50%)"><i style="background:'+T.x+'"></i><i style="background:'+T.o+'"></i></span><span class="nm">'+T.name+'</span>';
+  menu.appendChild(b);
+});
+document.body.appendChild(menu);
+function markCurrent(){menu.querySelectorAll('.sw').forEach(b=>b.setAttribute('aria-checked',String(+b.dataset.i===themeIdx)));}
+function setMenu(open){
+  menu.classList.toggle('open',open);
+  themeBtn.setAttribute('aria-expanded',String(open));
+  spin++;themeBtn.firstElementChild.style.transform='rotate('+(spin*180)+'deg)';
+}
+markCurrent();
+themeBtn.onclick=()=>setMenu(!menu.classList.contains('open'));
+document.addEventListener('pointerdown',e=>{
+  if(menu.classList.contains('open')&&!menu.contains(e.target)&&!themeBtn.contains(e.target)){menuClosedAt=Date.now();setMenu(false);}
+},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menu.classList.contains('open'))setMenu(false);});
+menu.addEventListener('click',e=>{
+  const b=e.target.closest('.sw');if(!b)return;
+  const n=+b.dataset.i;
+  if(n===themeIdx){setMenu(false);return;}
+  const r=b.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
+  toast(THEMES[n].name);
+  const run=()=>{applyTheme(n,false);markCurrent();setMenu(false);};
+  if(!document.startViewTransition||window.matchMedia('(prefers-reduced-motion: reduce)').matches){run();return;}
+  const R=Math.hypot(Math.max(x,window.innerWidth-x),Math.max(y,window.innerHeight-y));
+  const vt=document.startViewTransition(run);
+  vt.ready.then(()=>document.documentElement.animate(
+    {clipPath:['circle(0px at '+x+'px '+y+'px)','circle('+R+'px at '+x+'px '+y+'px)']},
+    {duration:750,easing:'cubic-bezier(.65,0,.35,1)',pseudoElement:'::view-transition-new(root)'}
+  )).catch(()=>{});
+});
+
+// re-fit when the button bar or top bar changes height (text wrap, rotation, fonts)
+if(window.ResizeObserver){
+  const ro=new ResizeObserver(()=>resize());
+  ro.observe(document.querySelector('.bar'));ro.observe(document.querySelector('.top'));
+}
+window.addEventListener('orientationchange',()=>setTimeout(resize,200));
 
 // loop
 const clock=new THREE.Clock();
@@ -382,6 +660,8 @@ const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 function frame(){
   requestAnimationFrame(frame);
   const dt=Math.min(clock.getDelta(),0.05),t=clock.elapsedTime;
+  const kc=Math.min(1,dt*6);for(const n in tc)tc[n].lerp(tt[n],kc);
+  COL.X=tc.x.getHex();COL.O=tc.o.getHex();stars.material.color.copy(tc.star);
   if(!drag){
     root.rotation.y+=vy;root.rotation.x=Math.max(-1.4,Math.min(1.4,root.rotation.x+vx));
     vx*=0.93;vy*=0.93;
@@ -403,8 +683,10 @@ function frame(){
       c.m.material.opacity+=((hover===c&&!over&&!(drag&&drag.moved>=10)?0.28:0.07)-c.m.material.opacity)*0.3;
     }
     c.m.scale.setScalar(c.m.scale.x+(((hover===c&&!c.val&&!over&&!(drag&&drag.moved>=10))?1.08:1)-c.m.scale.x)*0.25);
-    c.e.material.opacity=0.3+0.12*Math.sin(t*1.5+c.idx*0.5);
-    c.e.material.color.setHex(winLine&&winLine.includes(c.idx)?0xffffff:0x7788dd);
+    c.e.material.opacity=0.5+0.15*Math.sin(t*1.5+c.idx*0.5);
+    c.e.material.color.copy(winLine&&winLine.includes(c.idx)?tc.win:tc.edge);
+    c.m.material.color.copy(tc.fill);
+    if(c.piece&&c.val){const pc=c.val==='X'?tc.x:tc.o;c.piece.userData.mat.color.copy(pc);c.piece.userData.mat.emissive.copy(pc);}
   });
   for(let q=bursts.length-1;q>=0;q--){
     const b=bursts[q];
@@ -422,7 +704,7 @@ function frame(){
     beam.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());
     const w=0.6+0.4*Math.sin(t*8);
     beam.scale.set(w*beamT,(len+1)*beamT,w*beamT);
-    beam.material.opacity=0.5+0.35*Math.sin(t*8);
+    beam.material.opacity=0.5+0.35*Math.sin(t*8);beam.material.color.copy(tc.win);
   }
   camera.position.z+=(baseZ/zoom-camera.position.z)*0.2;
   camera.position.x=(Math.random()-.5)*shake*0.5;camera.position.y=(Math.random()-.5)*shake*0.5;
