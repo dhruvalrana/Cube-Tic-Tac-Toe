@@ -33,10 +33,16 @@ button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid va
 button:hover{border-color:var(--mute)}
 button:focus-visible{outline:2px solid var(--o);outline-offset:2px}
 button[aria-pressed="true"]{background:#232a52;border-color:var(--o)}
-.hint{position:fixed;left:0;right:0;bottom:calc(84px + env(safe-area-inset-bottom,0px));padding:0 20px;text-align:center;color:var(--mute);font-size:.85rem;pointer-events:none;transition:opacity .6s}
+.hint{position:fixed;left:0;right:0;bottom:calc(130px + env(safe-area-inset-bottom,0px));padding:0 20px;text-align:center;color:var(--mute);font-size:.85rem;pointer-events:none;transition:opacity .6s}
 .hint.gone{opacity:0}
-@media (max-width:520px){.top{padding:12px 14px}.turn{font-size:1.1rem}.bar{gap:8px;padding:12px 12px 14px}.bar button{flex:1 1 0;padding:10px 6px;font-size:.88rem}}
+@media (max-width:520px){.top{padding:12px 14px}.turn{font-size:1.1rem}.bar{gap:8px;padding:12px 12px 14px}.bar button{flex:1 1 40%;padding:10px 6px;font-size:.88rem}}
 @media (max-height:480px) and (orientation:landscape){.hint{display:none}.top{right:170px}.bar{left:auto;top:0;bottom:0;flex-direction:column;justify-content:center;flex-wrap:nowrap;width:170px;box-sizing:border-box;padding:12px calc(12px + env(safe-area-inset-right,0px)) 12px 12px}.bar button{flex:0 0 auto;width:100%}}
+#room{position:fixed;left:50%;top:calc(76px + env(safe-area-inset-top,0px));transform:translateX(-50%);width:min(92vw,420px);box-sizing:border-box;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;display:none;z-index:5}
+#room.show{display:block}
+#room p{margin:0 0 10px;color:var(--mute);font-size:.9rem}
+#room .row{display:flex;gap:8px}
+#room input{flex:1;min-width:0;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;font-size:.85rem;-webkit-user-select:text;user-select:text}
+#net{position:fixed;left:0;right:0;top:calc(52px + env(safe-area-inset-top,0px));padding:0 16px;text-align:center;font-size:.85rem;color:var(--mute);pointer-events:none}
 </style>
 </head>
 <body>
@@ -45,13 +51,20 @@ button[aria-pressed="true"]{background:#232a52;border-color:var(--o)}
   <div class="turn" id="turn" aria-live="polite"></div>
   <div class="score"><span class="x">X</span> <span id="sx">0</span> &nbsp; <span class="o">O</span> <span id="so">0</span></div>
 </div>
+<div id="net" aria-live="polite"></div>
+<div id="room">
+  <p>Send this link to a friend. The game starts when they open it.</p>
+  <div class="row"><input id="roomLink" readonly aria-label="Room link"><button id="copy">Copy link</button></div>
+</div>
 <div class="hint">Drag to turn the cube, pinch to zoom, tap a cell to play. Any 3 in a line wins.</div>
 <div class="bar">
   <button id="mode" aria-pressed="false">Play vs computer</button>
   <button id="spread" aria-pressed="false">Spread layers</button>
+  <button id="online" aria-pressed="false">Play online</button>
   <button id="reset">New game</button>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 (function(){
 const canvas=document.getElementById('c');
@@ -74,7 +87,7 @@ function resize(){
   renderer.setSize(w,h,false);
   camera.aspect=w/h;
   const asp=w/h,landShort=h<480&&w>h;
-  const dW=4.4/(0.414*asp),dH=(4.8/0.414)*(landShort?1:h/Math.max(h-170,h*0.55));
+  const dW=4.4/(0.414*asp),dH=(4.8/0.414)*(landShort?1:h/Math.max(h-210,h*0.55));
   baseZ=Math.max(12.5,dW,dH);camera.position.set(0,0,baseZ/zoom);
   camera.updateProjectionMatrix();
 }
@@ -146,10 +159,11 @@ function shock(pos,color){
 
 // game state
 let turn='X',over=false,winLine=null,vsAI=false,busy=false;
+const net={on:false,ready:false,host:false,me:null,send(){}};
 const score={X:0,O:0};
 const turnEl=document.getElementById('turn');
 function showTurn(msg){
-  turnEl.innerHTML=msg||('Turn: <b class="'+turn.toLowerCase()+'">'+turn+'</b>');
+  turnEl.innerHTML=msg||('Turn: <b class="'+turn.toLowerCase()+'">'+turn+'</b>'+(net.on&&net.ready?(turn===net.me?' (your move)':' (their move)'):''));
 }
 function checkWin(p){
   return lines.find(l=>l.every(n=>cells[n].val===p))||null;
@@ -242,7 +256,7 @@ canvas.addEventListener('pointerup',e=>{
   drag=null;
   if(wasTap&&!busy&&!over){
     const c=pick(e);
-    if(c&&place(c)&&vsAI&&!over){busy=true;setTimeout(aiMove,450);}
+    tryPlay(c);
   }
 });
 canvas.addEventListener('pointerleave',()=>{hover=null;});
@@ -256,8 +270,9 @@ function reset(){
   turn='X';over=false;winLine=null;busy=false;showTurn();
   if(beam){root.remove(beam);beam=null;}vy=0.2;
 }
-document.getElementById('reset').onclick=reset;
+document.getElementById('reset').onclick=()=>{if(net.on&&!net.ready)return;reset();net.send({t:'reset'});};
 modeBtn.onclick=()=>{
+  if(net.on)return;
   vsAI=!vsAI;modeBtn.setAttribute('aria-pressed',vsAI);
   modeBtn.textContent=vsAI?'Play vs friend':'Play vs computer';
   score.X=score.O=0;document.getElementById('sx').textContent=0;document.getElementById('so').textContent=0;
@@ -269,6 +284,97 @@ spreadBtn.onclick=()=>{
   targetGap=on?3.4:SP;
 };
 showTurn();
+
+// play a tapped cell (local, vs computer, or online)
+function tryPlay(c){
+  if(!c||busy||over||c.val)return;
+  if(net.on){
+    if(!net.ready||turn!==net.me)return;
+    if(place(c))net.send({t:'move',i:c.idx});
+    return;
+  }
+  if(place(c)&&vsAI&&!over){busy=true;setTimeout(aiMove,450);}
+}
+
+// online rooms (PeerJS, peer-to-peer)
+const roomEl=document.getElementById('room'),roomLink=document.getElementById('roomLink');
+const netEl=document.getElementById('net'),onlineBtn=document.getElementById('online'),copyBtn=document.getElementById('copy');
+const CH='abcdefghjkmnpqrstuvwxyz23456789';
+const rand=()=>Array.from({length:6},()=>CH[Math.floor(Math.random()*CH.length)]).join('');
+const setNet=m=>{netEl.textContent=m||'';};
+const updScore=()=>{document.getElementById('sx').textContent=score.X;document.getElementById('so').textContent=score.O;};
+const canShare=!!navigator.share&&window.matchMedia('(pointer: coarse)').matches;
+copyBtn.textContent=canShare?'Share link':'Copy link';
+let peer=null,conn=null;
+
+function setOnlineUI(on){
+  onlineBtn.textContent=on?'Leave room':'Play online';
+  onlineBtn.setAttribute('aria-pressed',on);
+}
+function leaveRoom(msg){
+  try{conn&&conn.close();}catch(_){}
+  try{peer&&peer.destroy();}catch(_){}
+  peer=conn=null;net.on=false;net.ready=false;net.host=false;net.me=null;net.send=()=>{};
+  roomEl.classList.remove('show');setOnlineUI(false);setNet(msg);
+  try{history.replaceState(null,'',location.href.split(/[?#]/)[0]);}catch(_){}
+  reset();
+}
+function wire(c){
+  conn=c;
+  c.on('open',()=>{
+    net.ready=true;net.send=d=>{try{c.send(d);}catch(_){}};
+    score.X=score.O=0;updScore();reset();
+    roomEl.classList.remove('show');
+    setNet(net.me==='X'?'Friend joined. You are X and go first.':'Connected. You are O, your friend goes first.');
+    showTurn();
+  });
+  c.on('data',d=>{
+    if(!d||typeof d!=='object')return;
+    if(d.t==='move'){
+      const cell=cells[d.i];
+      if(cell&&!over&&!cell.val&&turn!==net.me)place(cell);
+    }else if(d.t==='reset'){reset();}
+  });
+  c.on('close',()=>{
+    net.ready=false;net.send=()=>{};
+    if(net.host){setNet('Your friend left. Share the link to invite someone again.');roomEl.classList.add('show');}
+    else setNet('The host left the room. Tap Leave room to start over.');
+  });
+  c.on('error',()=>setNet('Connection problem. Try leaving and joining again.'));
+}
+function createRoom(){
+  if(typeof Peer==='undefined'){setNet('Online play could not load. Check your connection and reload.');return;}
+  if(vsAI)modeBtn.click();
+  const code=rand();
+  net.on=true;net.host=true;net.me='X';setOnlineUI(true);setNet('Creating room...');showTurn();
+  peer=new Peer('cubettt-'+code);
+  peer.on('open',()=>{
+    roomLink.value=location.href.split(/[?#]/)[0]+'?room='+code;
+    roomEl.classList.add('show');
+    setNet('Waiting for your friend to open the link.');
+  });
+  peer.on('connection',c=>{if(conn&&conn.open){c.close();return;}wire(c);});
+  peer.on('error',err=>{
+    if(err.type==='unavailable-id'){leaveRoom();createRoom();}
+    else leaveRoom('Could not create a room ('+err.type+').');
+  });
+}
+function joinRoom(code){
+  if(typeof Peer==='undefined'){setNet('Online play could not load. Check your connection and reload.');return;}
+  net.on=true;net.host=false;net.me='O';setOnlineUI(true);setNet('Joining room...');showTurn();
+  peer=new Peer();
+  peer.on('open',()=>wire(peer.connect('cubettt-'+code,{reliable:true})));
+  peer.on('error',err=>leaveRoom(err.type==='peer-unavailable'?'Room not found. Ask your friend for a new link.':'Could not join ('+err.type+').'));
+}
+onlineBtn.onclick=()=>{net.on?leaveRoom('You left the room.'):createRoom();};
+copyBtn.onclick=async()=>{
+  const url=roomLink.value;
+  if(canShare){try{await navigator.share({title:'Cube Tic-Tac-Toe',text:'Play 3D tic-tac-toe with me',url});return;}catch(_){return;}}
+  try{await navigator.clipboard.writeText(url);setNet('Link copied.');}
+  catch(_){roomLink.select();setNet('Link selected. Copy it manually.');}
+};
+const roomParam=new URLSearchParams(location.search).get('room');
+if(roomParam&&/^[a-z0-9]{4,12}$/i.test(roomParam))joinRoom(roomParam.toLowerCase());
 
 // loop
 const clock=new THREE.Clock();
